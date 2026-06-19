@@ -40,9 +40,11 @@ function renderChart() {
       })),
       shape: 'polygon',
       splitNumber: 5,
+      center: ['50%', '52%'],
+      radius: '65%',
       axisName: {
         color: '#4B5563',
-        fontSize: 12,
+        fontSize: 11,
       },
       splitLine: {
         lineStyle: { color: '#E5E7EB' },

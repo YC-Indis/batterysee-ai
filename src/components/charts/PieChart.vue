@@ -34,7 +34,7 @@ function renderChart() {
     },
     legend: {
       orient: 'horizontal',
-      bottom: 8,
+      bottom: 0,
       icon: 'circle',
       itemWidth: 8,
       itemHeight: 8,
@@ -44,8 +44,8 @@ function renderChart() {
     series: [
       {
         type: 'pie',
-        radius: ['45%', '70%'],
-        center: ['50%', '45%'],
+        radius: ['40%', '62%'],
+        center: ['50%', '42%'],
         avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 6,
@@ -54,9 +54,14 @@ function renderChart() {
         },
         label: {
           show: true,
-          formatter: '{d}%',
+          formatter: '{b}\n{d}%',
           color: '#4B5563',
-          fontSize: 12,
+          fontSize: 11,
+          overflow: 'none',
+        },
+        labelLine: {
+          length: 10,
+          length2: 15,
         },
         emphasis: {
           label: { show: true, fontSize: 14, fontWeight: 'bold' },
