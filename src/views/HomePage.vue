@@ -14,9 +14,9 @@ const modules = COCKPIT_FLOW.map((name) => {
 });
 
 const dataNote = ref([
-  '当前数据：演示 mock（来源 电池热点监控.xlsx / n8n→飞书）',
-  'LinkedIn 暂不抓取，后续用 Google 新闻清洗补充',
-  '真实分析逻辑待数据管道稳定后接入',
+  '左侧「内容检索」提交 A–F 标签与检索词，点击「开始采集」触发 n8n',
+  '「系统设置」可更换 DeepSeek API Key 与模型',
+  '上云后使用 docker compose up 一键启动，无需分别开前后端',
 ]);
 </script>
 
@@ -43,7 +43,7 @@ const dataNote = ref([
     </div>
 
     <div class="info-card">
-      <h3>数据说明</h3>
+      <h3>平台说明</h3>
       <ul>
         <li v-for="(line, i) in dataNote" :key="i">{{ line }}</li>
       </ul>
@@ -61,7 +61,7 @@ const dataNote = ref([
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .module-card {
@@ -92,6 +92,7 @@ const dataNote = ref([
   background: #fff;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  padding: 20px;
 
   h3 {
     font-size: 14px;

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useStore } from '../../store/dashboard';
+import type { PostMetrics } from '../../types/post';
+
 const { state, selectPost } = useStore();
 
 const platformColor: Record<string, string> = {
@@ -8,19 +10,22 @@ const platformColor: Record<string, string> = {
   TikTok: '#00f2ea',
   X: '#1d9bf0',
   Google: '#4285f4',
+  LinkedIn: '#0a66c2',
 };
 
 function fmtDate(s: string | null) {
   if (!s) return '—';
   const d = new Date(s);
-  return d.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(d.getTime()) ? s : d.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
+
 function openLink() {
   if (state.selectedPost?.link) {
     window.open(state.selectedPost.link, '_blank', 'noopener');
   }
 }
-const metricLabels: Array<[string, keyof typeof import('../../types/post').PostMetrics]> = [
+
+const metricLabels: Array<[string, keyof PostMetrics]> = [
   ['播放', 'views'],
   ['点赞', 'likes'],
   ['评论', 'comments'],

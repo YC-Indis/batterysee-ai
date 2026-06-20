@@ -29,26 +29,36 @@ const groupedItems = computed(() => {
 <template>
   <aside class="sidebar">
     <div class="sidebar__brand">
-      <span class="sidebar__logo">⚡</span>
-      <div class="sidebar__brand-text">
-        <span class="sidebar__name">BatterySee AI</span>
-        <span class="sidebar__tagline">热点舆情驾驶舱</span>
+      <div class="sidebar__logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 2L28 9v14L16 30 4 23V9L16 2z" fill="url(#logo-grad)" />
+          <path d="M12 10h8l-1 12h-6L12 10z" fill="#fff" fill-opacity="0.95"/>
+          <defs>
+            <linearGradient id="logo-grad" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#5B9FED"/>
+              <stop offset="1" stop-color="#2563EB"/>
+            </linearGradient>
+          </defs>
+        </svg>
       </div>
+      <span class="sidebar__name">BatterySee AI</span>
     </div>
 
     <nav class="sidebar__nav">
       <template v-for="(group, gi) in groupedItems" :key="gi">
-        <div v-if="group.title" class="sidebar__group-title">{{ group.title }}</div>
-        <button
-          v-for="item in group.items"
-          :key="item.id"
-          class="sidebar__item"
-          :class="{ active: currentPage === item.id }"
-          @click="emit('navigate', item.id)"
-        >
-          <span class="sidebar__item-icon">{{ item.icon }}</span>
-          <span class="sidebar__item-label">{{ item.label }}</span>
-        </button>
+        <div class="sidebar__group-block">
+          <div v-if="group.title" class="sidebar__group-title">{{ group.title }}</div>
+          <button
+            v-for="item in group.items"
+            :key="item.id"
+            class="sidebar__item"
+            :class="{ active: currentPage === item.id }"
+            @click="emit('navigate', item.id)"
+          >
+            <span class="sidebar__item-icon">{{ item.icon }}</span>
+            <span class="sidebar__item-label">{{ item.label }}</span>
+          </button>
+        </div>
       </template>
     </nav>
 
@@ -72,26 +82,21 @@ const groupedItems = computed(() => {
   &__brand {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 18px 16px;
+    gap: 12px;
+    padding: 20px 16px;
     border-bottom: 1px solid var(--color-border);
   }
 
   &__logo {
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, #4a90d9, #2563eb);
-    border-radius: 10px;
-    font-size: 18px;
-  }
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
 
-  &__brand-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
   }
 
   &__name {
@@ -101,24 +106,29 @@ const groupedItems = computed(() => {
     letter-spacing: -0.02em;
   }
 
-  &__tagline {
-    font-size: 11px;
-    color: var(--color-text-secondary);
-  }
-
   &__nav {
     flex: 1;
     overflow-y: auto;
-    padding: 12px 10px;
+    padding: 8px 10px 12px;
   }
 
   &__group-title {
     font-size: 11px;
     font-weight: 600;
     color: var(--color-text-placeholder);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 12px 10px 6px;
+    letter-spacing: 0.02em;
+    padding: 14px 10px 6px;
+
+    &:first-child {
+      padding-top: 6px;
+    }
+  }
+
+  /* 首页与功能模块之间的分界（对齐 VapeSee） */
+  &__group-block + &__group-block {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
   }
 
   &__item {

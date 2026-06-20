@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import type { PageId } from '../../types/navigation';
+import { PAGE_LABELS } from '../../types/navigation';
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
 
 defineProps<{
   currentPage: PageId;
+  messages: ChatMessage[];
+  loading: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -11,12 +19,6 @@ const emit = defineEmits<{
 }>();
 
 const input = ref('');
-
-const quickTags = [
-  '电池热点数据集',
-  '趋势雷达',
-  '内容机会',
-];
 
 function handleSend() {
   const text = input.value.trim();
@@ -28,24 +30,34 @@ function handleSend() {
 
 <template>
   <div class="chat-bar">
-    <div class="chat-bar__tags">
-      <span v-for="tag in quickTags" :key="tag" class="chat-bar__tag">{{ tag }}</span>
+    <div v-if="messages.length" class="chat-bar__history">
+      <div
+        v-for="(msg, i) in messages.slice(-4)"
+        :key="i"
+        class="chat-msg"
+        :class="msg.role"
+      >
+        <span class="chat-msg__role">{{ msg.role === 'user' ? '你' : 'Agent' }}</span>
+        <p>{{ msg.content }}</p>
+      </div>
     </div>
+
     <div class="chat-bar__input-row">
       <input
         v-model="input"
         class="chat-bar__input"
-        placeholder="输入具体监测话题，例如：固态电池 · 续航焦虑 · 按 Enter 发送"
+        :disabled="loading"
+        :placeholder="`在${PAGE_LABELS[currentPage]}提问，例如：本周固态电池热点怎么跟进？`"
         @keydown.enter="handleSend"
       />
-      <button class="chat-bar__attach" title="上传附件">📎</button>
-      <button class="chat-bar__send" @click="handleSend" title="发送">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <button class="chat-bar__send" :disabled="loading" @click="handleSend" title="发送">
+        <span v-if="loading" class="spinner">…</span>
+        <svg v-else width="16" height="16" viewBox="0 0 16 16" fill="none">
           <path d="M2 8l12-6-4 12-2-4-6-2z" fill="currentColor"/>
         </svg>
       </button>
     </div>
-    <p class="chat-bar__hint">AI 将结合雷达数据与您的输入，实时生成分析建议（演示模式）</p>
+    <p class="chat-bar__hint">BatterySee Agent · DeepSeek · 结合当前页面与监测数据回答</p>
   </div>
 </template>
 
@@ -54,26 +66,16 @@ function handleSend() {
   position: sticky;
   bottom: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--color-border);
   padding: 10px 24px 14px;
 
-  &__tags {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
-  }
-
-  &__tag {
-    font-size: 11px;
-    padding: 3px 10px;
-    border-radius: 12px;
-    background: var(--color-bg-page);
-    color: var(--color-text-secondary);
-    border: 1px solid var(--color-border);
-    cursor: default;
+  &__history {
+    max-width: 900px;
+    margin: 0 auto 10px;
+    max-height: 160px;
+    overflow-y: auto;
   }
 
   &__input-row {
@@ -101,27 +103,8 @@ function handleSend() {
     font-size: 13px;
     color: var(--color-text-primary);
     background: transparent;
-
-    &::placeholder {
-      color: var(--color-text-placeholder);
-    }
-  }
-
-  &__attach {
-    width: 32px;
-    height: 32px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    border-radius: 50%;
-    font-size: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    &:hover {
-      background: var(--color-bg-hover);
-    }
+    &::placeholder { color: var(--color-text-placeholder); }
+    &:disabled { opacity: 0.6; }
   }
 
   &__send {
@@ -136,11 +119,7 @@ function handleSend() {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: background 0.15s;
-
-    &:hover {
-      background: var(--color-primary-dark);
-    }
+    &:disabled { opacity: 0.6; cursor: not-allowed; }
   }
 
   &__hint {
@@ -150,4 +129,33 @@ function handleSend() {
     margin-top: 6px;
   }
 }
+
+.chat-msg {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+
+  &.user {
+    background: rgba(74, 144, 217, 0.08);
+    margin-left: 12%;
+  }
+
+  &.assistant {
+    background: var(--color-bg-page);
+    margin-right: 8%;
+  }
+
+  &__role {
+    display: block;
+    font-size: 10px;
+    color: var(--color-text-secondary);
+    margin-bottom: 4px;
+  }
+
+  p { margin: 0; white-space: pre-wrap; }
+}
+
+.spinner { font-size: 18px; line-height: 1; }
 </style>

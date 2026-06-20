@@ -1,5 +1,5 @@
 // 统一帖子模型
-export type Platform = 'YouTube' | 'Facebook' | 'TikTok' | 'X' | 'Google';
+export type Platform = 'YouTube' | 'Facebook' | 'TikTok' | 'X' | 'Google' | 'LinkedIn';
 
 export interface PostMetrics {
   views?: number;

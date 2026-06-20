@@ -1,19 +1,19 @@
 <script setup lang="ts">
 const widgets = [
   {
-    title: '云端数据资产',
+    title: '数据资产',
     items: [
-      '电池热点监控.xlsx（飞书同步）',
-      'YouTube / X / TikTok / Google',
-      'LinkedIn 暂由 Google 新闻补充',
+      'SQLite 本地帖子库',
+      'RapidAPI 四平台采集',
+      'n8n WF1 定时 ingest',
     ],
   },
   {
-    title: '后台进程',
+    title: 'AI 服务',
     items: [
-      'n8n 五路并行采集',
-      'n8n → 飞书 Bitable',
-      '定时增量更新',
+      'DeepSeek 趋势分析报告',
+      '选题 / 脚本 / 营销策略',
+      '底部 BatterySee Agent',
     ],
     status: 'running',
   },
@@ -104,9 +104,7 @@ const widgets = [
       border-bottom: 1px solid var(--color-border-light);
       line-height: 1.4;
 
-      &:last-child {
-        border-bottom: none;
-      }
+      &:last-child { border-bottom: none; }
 
       &::before {
         content: '·';
@@ -123,8 +121,6 @@ const widgets = [
 }
 
 @media (max-width: 1400px) {
-  .widgets {
-    display: none;
-  }
+  .widgets { display: none; }
 }
 </style>

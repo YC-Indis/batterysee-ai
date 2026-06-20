@@ -15,6 +15,7 @@ import PlatformFilter from '../components/filters/PlatformFilter.vue';
 import CategoryFilter from '../components/filters/CategoryFilter.vue';
 import SearchBox from '../components/filters/SearchBox.vue';
 import type { TagCategory } from '../types/trendRadar';
+import { chatLlm } from '../api/llm';
 
 const {
   state,
@@ -24,16 +25,17 @@ const {
   wordCloudData,
   resetFilters,
   setQuickRange,
+  loadPosts,
 } = useStore();
 
 const topicInput = ref('');
-const showDetails = ref(false);
+const showDetails = ref(true);
 const reportLoading = ref(false);
 const reportText = ref('');
 const quickDays = [7, 14, 30] as const;
 
-const loading = false;
-const empty = computed(() => filteredPosts.value.length === 0);
+const loading = computed(() => state.loading);
+const empty = computed(() => !state.loading && !state.error && filteredPosts.value.length === 0);
 
 const platformColors: Record<string, string> = {
   YouTube: '#ff0000',
@@ -41,6 +43,7 @@ const platformColors: Record<string, string> = {
   TikTok: '#000000',
   X: '#1d9bf0',
   Google: '#4285f4',
+  LinkedIn: '#0a66c2',
 };
 
 function calcEngagement(p: (typeof filteredPosts.value)[number]): number {
@@ -114,7 +117,7 @@ const fiveDimScores = computed(() => {
     { dimension: '内容传播力', value: norm(totalShares, 5), max: 100 },
     { dimension: '用户互动性', value: norm(totalInteraction, 20), max: 100 },
     { dimension: '品牌影响力', value: norm(totalEngagement, 200), max: 100 },
-    { dimension: '监测覆盖度', value: Math.round((platforms.size / 5) * 100), max: 100 },
+    { dimension: '监测覆盖度', value: Math.round((platforms.size / 4) * 100), max: 100 },
   ];
 });
 
@@ -178,7 +181,7 @@ function isQuickActive(days: 7 | 14 | 30) {
   return state.filters.quickRange === days && !state.filters.dateRange;
 }
 
-function generateReport() {
+async function generateReport() {
   reportLoading.value = true;
   reportText.value = '';
 
@@ -186,27 +189,31 @@ function generateReport() {
   const dims = fiveDimScores.value;
   const topPlatform = statCards.value[1]?.bars?.[0]?.name || '多平台';
 
-  setTimeout(() => {
-    reportText.value = `【${topic}】趋势分析报告
-
-一、整体概况
-当前监测周期内共捕获 ${filteredPosts.value.length} 条相关帖文，主要活跃平台为 ${topPlatform}。综合指数 ${statCards.value[2]?.value}，整体舆情热度${dims[0]?.value >= 60 ? '偏高' : '处于常态区间'}。
-
-二、五维解读
-· 受众关注度 ${dims[0]?.value ?? 0}：${(dims[0]?.value ?? 0) >= 70 ? '话题曝光充足，建议持续跟踪' : '曝光有限，可加大监测关键词覆盖'}
-· 内容传播力 ${dims[1]?.value ?? 0}：${(dims[1]?.value ?? 0) >= 50 ? '转发/分享活跃' : '传播链路偏短，适合策划互动内容'}
-· 用户互动性 ${dims[2]?.value ?? 0}：评论与点赞${(dims[2]?.value ?? 0) >= 50 ? '表现良好' : '有待提升'}
-· 品牌影响力 ${dims[3]?.value ?? 0}：行业相关讨论${(dims[3]?.value ?? 0) >= 60 ? '已形成一定声量' : '声量尚在积累'}
-· 监测覆盖度 ${dims[4]?.value ?? 0}：已覆盖 ${Math.round((dims[4]?.value ?? 0) / 20)} 个主要平台
-
-三、建议动作
-1. 重点关注热点话题 Top3，评估是否需要 Level 2/3 响应
-2. 针对高互动平台加大内容投放
-3. 持续通过 n8n 工作流同步最新数据至飞书多维表格
-
-* 本报告由 AI 基于当前监测数据自动生成，仅供参考。*`;
+  try {
+    reportText.value = await chatLlm(
+      'report',
+      `请撰写「${topic}」的趋势分析报告，结合以下监测数据。`,
+      {
+        page: '趋势雷达',
+        topic,
+        stats: {
+          postCount: filteredPosts.value.length,
+          topPlatform,
+          composite: statCards.value[2]?.value,
+          fiveDim: dims,
+        },
+        posts: filteredPosts.value.slice(0, 10).map(p => ({
+          platform: p.platform,
+          title: p.title.slice(0, 120),
+          author: p.author,
+        })),
+      },
+    );
+  } catch (e) {
+    reportText.value = '生成失败：' + (e instanceof Error ? e.message : '未知错误');
+  } finally {
     reportLoading.value = false;
-  }, 1200);
+  }
 }
 </script>
 
@@ -215,8 +222,20 @@ function generateReport() {
     <div class="trend-page__header">
       <h1 class="page-title">趋势雷达 · 五维社媒分析</h1>
       <div class="header-actions">
-        <span class="sync-badge"><span class="dot"></span>数据已同步</span>
+        <button class="refresh-btn" :disabled="state.loading" @click="loadPosts()">
+          {{ state.loading ? '加载中…' : '刷新数据' }}
+        </button>
+        <span class="sync-badge" :class="{ error: !!state.error, loading: state.loading }">
+          <span class="dot"></span>
+          <template v-if="state.loading">正在加载…</template>
+          <template v-else-if="state.error">API 未连接</template>
+          <template v-else>已加载 {{ state.posts.length }} 条 · n8n WF1</template>
+        </span>
       </div>
+    </div>
+
+    <div v-if="state.error" class="api-error">
+      {{ state.error }}
     </div>
 
     <StatCards :items="statCards" />
@@ -283,7 +302,7 @@ function generateReport() {
             </div>
             <pre v-else-if="reportText" class="report-text">{{ reportText }}</pre>
             <div v-else class="report-placeholder">
-              <p>点击「生成雷达分析报告」，AI 将基于当前筛选数据输出趋势解读。</p>
+              <p>点击「生成雷达分析报告」，DeepSeek 将基于当前筛选数据输出趋势解读。</p>
             </div>
           </div>
         </div>
@@ -301,22 +320,26 @@ function generateReport() {
       <span class="filter-count">{{ filteredPosts.length }} 条结果</span>
     </div>
 
+    <div class="wordcloud-section">
+      <WordCloud :data="wordCloudChartData" :loading="loading" :empty="empty" />
+    </div>
+
     <button class="details-toggle" @click="showDetails = !showDetails">
-      {{ showDetails ? '收起详细数据 ▲' : '展开详细数据 ▼' }}
+      {{ showDetails ? '收起更多图表 ▲' : '展开更多图表 ▼' }}
     </button>
 
     <div v-if="showDetails" class="details-section">
       <div class="details-row details-row--2">
         <PieChart :data="pieChartData" :loading="loading" :empty="empty" />
-        <WordCloud :data="wordCloudChartData" :loading="loading" :empty="empty" />
+        <SentimentTrend :data="sentimentTrendData" :loading="loading" :empty="empty" />
       </div>
       <div class="details-row details-row--2">
-        <SentimentTrend :data="sentimentTrendData" :loading="loading" :empty="empty" />
         <HotTopicList :data="hotTopicsData" :loading="loading" :empty="empty" />
-      </div>
-      <div class="details-row">
-        <div class="dashboard-card table-card">
-          <PostTable />
+        <div class="dashboard-card table-card placeholder-card">
+          <div class="dashboard-card__title">数据明细</div>
+          <div class="dashboard-card__body">
+            <PostTable />
+          </div>
         </div>
       </div>
     </div>
@@ -345,12 +368,43 @@ function generateReport() {
   margin: 0;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.refresh-btn {
+  padding: 4px 12px;
+  font-size: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  &:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+.api-error {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+  code { font-size: 12px; }
+}
+
 .sync-badge {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
   color: var(--color-success);
+
+  &.loading { color: var(--color-text-secondary); .dot { background: #999; } }
+  &.error { color: #dc2626; .dot { background: #dc2626; } }
 
   .dot {
     width: 6px;
@@ -636,6 +690,14 @@ function generateReport() {
   &:hover {
     border-color: var(--color-primary);
     color: var(--color-primary);
+  }
+}
+
+.wordcloud-section {
+  margin-bottom: 16px;
+
+  :deep(.dashboard-card) {
+    min-height: 320px;
   }
 }
 

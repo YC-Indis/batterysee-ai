@@ -8,6 +8,7 @@ const platformColors: Record<string, string> = {
   TikTok: '#00f2ea',
   X: '#1d9bf0',
   Google: '#4285f4',
+  LinkedIn: '#0a66c2',
 };
 </script>
 

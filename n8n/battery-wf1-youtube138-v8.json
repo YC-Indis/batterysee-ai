@@ -1,0 +1,217 @@
+{
+  "name": "BatterySee WF1 — YouTube138 Channel",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger",
+      "name": "1. 手动触发",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// 【你只改这里】监控频道 — channel_id 从 YouTube 频道页 URL 取\n// 例: youtube.com/channel/UCJ5v_MCY6GNUBTO8-D3XoAg\n// ============================================================\nconst CHANNELS = [\n  { category: '矿产材料', channel_id: 'UCJ5v_MCY6GNUBTO8-D3XoAg', channel_name: 'WIRED' },\n  { category: '系统集成', channel_id: 'UCJ5v_MCY6GNUBTO8-D3XoAg', channel_name: 'WIRED' },\n  { category: '新能源汽车', channel_id: 'UCJ5v_MCY6GNUBTO8-D3XoAg', channel_name: 'WIRED' },\n  { category: '行业趋势', channel_id: 'UCJ5v_MCY6GNUBTO8-D3XoAg', channel_name: 'WIRED' },\n];\n// ============================================================\n\nreturn CHANNELS.map(c => ({ json: c }));"
+      },
+      "id": "config1",
+      "name": "2. 频道配置",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -600,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://youtube138.p.rapidapi.com/channel/videos/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-rapidapi-host",
+              "value": "youtube138.p.rapidapi.com"
+            },
+            {
+              "name": "x-rapidapi-key",
+              "value": "580874c3bfmsh6a5a60c787716fap1ce981jsn419ebb855f9b"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id: $json.channel_id, filter: 'videos_latest', cursor: '', hl: 'en', gl: 'US' }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http1",
+      "name": "3. YouTube 拉取",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst cfg = $('2. 频道配置').item.json;\nconst category = cfg.category;\nconst channelName = cfg.channel_name || '';\nconst contents = data.contents || [];\n\nfunction daysAgo(text) {\n  if (!text) return 999;\n  const h = text.match(/(\\d+)\\s*hour/); if (h) return parseInt(h[1]) / 24;\n  const d = text.match(/(\\d+)\\s*day/); if (d) return parseInt(d[1]);\n  const w = text.match(/(\\d+)\\s*week/); if (w) return parseInt(w[1]) * 7;\n  const m = text.match(/(\\d+)\\s*month/); if (m) return parseInt(m[1]) * 30;\n  const y = text.match(/(\\d+)\\s*year/); if (y) return parseInt(y[1]) * 365;\n  return 999;\n}\n\nconst videos = contents\n  .filter(i => i && i.type === 'video' && i.video)\n  .map(i => ({\n    title: i.video.title || '',\n    link: 'https://youtube.com/watch?v=' + (i.video.videoId || ''),\n    author: (i.video.author && i.video.author.title) || channelName,\n    views: (i.video.stats && i.video.stats.views) || 0,\n    published: i.video.publishedTimeText || '',\n    age: daysAgo(i.video.publishedTimeText || ''),\n  }))\n  .sort((a, b) => b.views - a.views);\n\nconst recent = videos.filter(v => v.age <= 7);\nconst top = recent.length >= 1 ? recent.slice(0, 5) : videos.slice(0, 5);\n\nreturn top.map(v => ({\n  json: {\n    platform: 'YouTube',\n    title: v.title,\n    link: v.link,\n    author: v.author,\n    category,\n    views: v.views,\n    published: v.published,\n  }\n}));"
+      },
+      "id": "fmt1",
+      "name": "4. Format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Set();\nconst out = [];\nfor (const item of $input.all()) {\n  const link = item.json.link;\n  if (!link || seen.has(link)) continue;\n  seen.add(link);\n  out.push(item);\n}\nreturn out;"
+      },
+      "id": "dedup1",
+      "name": "5. Dedup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const posts = $input.all().map(i => ({\n  platform: i.json.platform || 'YouTube',\n  title: i.json.title,\n  link: i.json.link,\n  author: i.json.author || '',\n  category: i.json.category,\n  metrics: { views: i.json.views || 0 },\n}));\nconst batch = new Date().toISOString().slice(0, 10) + ' #001';\nreturn [{ json: { batch, platform: 'YouTube', posts, count: posts.length } }];"
+      },
+      "id": "prep1",
+      "name": "6. Prepare Ingest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/v1/posts/ingest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer dev-local-key-change-me"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: $json.batch, platform: $json.platform, posts: $json.posts }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "ingest1",
+      "name": "7. POST Ingest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        900,
+        200
+      ],
+      "continueOnFail": true
+    }
+  ],
+  "connections": {
+    "1. 手动触发": {
+      "main": [
+        [
+          {
+            "node": "2. 频道配置",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. 频道配置": {
+      "main": [
+        [
+          {
+            "node": "3. YouTube 拉取",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. YouTube 拉取": {
+      "main": [
+        [
+          {
+            "node": "4. Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Format": {
+      "main": [
+        [
+          {
+            "node": "5. Dedup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Dedup": {
+      "main": [
+        [
+          {
+            "node": "6. Prepare Ingest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Prepare Ingest": {
+      "main": [
+        [
+          {
+            "node": "7. POST Ingest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "8.0.0",
+  "id": "battery-wf1-youtube138-v8-20260620",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

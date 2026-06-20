@@ -70,7 +70,7 @@ export const demoRiskCategories: RiskCategory[] = [
   { id: 'controversy', label: 'Industry Controversy', labelZh: '行业争议', color: '#8b5cf6', count: 0 },
 ];
 
-/** Dify 工作流节点（演示） */
+/** n8n 工作流节点（演示） */
 export interface WorkflowNode {
   id: string;
   title: string;

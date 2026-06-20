@@ -6,20 +6,19 @@ import WorkflowDiagram from '../components/cockpit/WorkflowDiagram.vue';
 <template>
   <div class="page">
     <PageHeader
-      title="Dify 多智能体编排与 RAG"
-      subtitle="工作流拓扑演示 · 接入后将驱动 AI 分析与选题生成"
+      title="n8n 数据采集编排"
+      subtitle="WF1 · youtube138 GET /search/（与旧飞书管线相同）"
     />
 
     <div class="demo-banner">
       <span class="dot"></span>
-      演示模式 · 节点状态为静态 mock，双击节点配置（待接入 Dify API）
+      工作流：<code>BatterySee WF1 — YouTube138 Search</code> · 只改「2. 搜索词配置」
     </div>
 
     <WorkflowDiagram />
 
     <div class="footer-note">
-      <p>流程：输入网关 → 意图鉴权 → RAG 检索 + SQL 代理 → 多 Agent 协同 → 合规审计 → 输出</p>
-      <p>后续可替换为 n8n 编排或 Dify 工作流 API 实时状态。</p>
+      <p>流程：手动触发 → <strong>搜索词配置</strong> → YouTube 搜索 → Format → Dedup → POST ingest</p>
     </div>
   </div>
 </template>
@@ -41,6 +40,13 @@ import WorkflowDiagram from '../components/cockpit/WorkflowDiagram.vue';
   font-size: 12px;
   color: var(--color-primary);
   margin-bottom: 20px;
+
+  code {
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.6);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
 
   .dot {
     width: 8px;
@@ -65,6 +71,13 @@ import WorkflowDiagram from '../components/cockpit/WorkflowDiagram.vue';
   font-size: 12px;
   color: var(--color-text-secondary);
   line-height: 1.7;
+
+  code {
+    font-size: 11px;
+    background: var(--color-bg-page);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
 
   p { margin: 0 0 6px; &:last-child { margin: 0; } }
 }
