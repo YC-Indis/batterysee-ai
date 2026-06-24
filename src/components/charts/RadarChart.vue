@@ -5,6 +5,10 @@ import type { RadarChartProps } from '../../types/trendRadar';
 import LoadingState from '../common/LoadingState.vue';
 import EmptyState from '../common/EmptyState.vue';
 
+import { useI18n } from '../../i18n';
+
+const { t } = useI18n();
+
 const props = withDefaults(defineProps<RadarChartProps>(), {
   loading: false,
   empty: false,
@@ -128,7 +132,7 @@ watch(
 
 <template>
   <div class="dashboard-card">
-    <div class="dashboard-card__title">{{ title || '趋势雷达' }}</div>
+    <div class="dashboard-card__title">{{ title || t('charts.radarDefault') }}</div>
     <div class="dashboard-card__body">
       <LoadingState v-if="loading" />
       <EmptyState v-else-if="empty || !data?.length" />

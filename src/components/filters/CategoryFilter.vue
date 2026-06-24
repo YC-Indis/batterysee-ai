@@ -1,26 +1,33 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useStore } from '../../store/dashboard';
+import { useI18n } from '../../i18n';
+import { categoryDisplayLabel } from '../../i18n/display';
+
 const { state, allCategories, toggleCategory } = useStore();
+const { t } = useI18n();
 const open = ref(false);
+
 function toggle() { open.value = !open.value; }
+
 function isActive(c: string) {
   return state.filters.categories.size === 0 || state.filters.categories.has(c);
 }
-function label() {
+
+const triggerLabel = computed(() => {
   const n = state.filters.categories.size;
-  if (n === 0) return '全部分类';
-  if (n === 1) return [...state.filters.categories][0];
-  return `${n} 个分类`;
-}
+  if (n === 0) return t('filters.all');
+  if (n === 1) return categoryDisplayLabel([...state.filters.categories][0]);
+  return t('common.results', { n });
+});
 </script>
 
 <template>
   <div class="filter-group">
-    <span class="filter-label">分类</span>
+    <span class="filter-label">{{ t('filters.category') }}</span>
     <div class="dropdown">
       <button class="dropdown-trigger" @click="toggle">
-        {{ label() }}
+        {{ triggerLabel }}
         <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
           <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
         </svg>
@@ -33,7 +40,7 @@ function label() {
           :class="{ active: isActive(c) }"
           @click="toggleCategory(c)"
         >
-          <span class="check">{{ isActive(c) ? '✓' : '' }}</span>{{ c }}
+          <span class="check">{{ isActive(c) ? '✓' : '' }}</span>{{ categoryDisplayLabel(c) }}
         </button>
       </div>
     </div>

@@ -4,6 +4,9 @@ import * as echarts from 'echarts';
 import type { SentimentTrendProps } from '../../types/trendRadar';
 import LoadingState from '../common/LoadingState.vue';
 import EmptyState from '../common/EmptyState.vue';
+import { useI18n } from '../../i18n';
+
+const { t } = useI18n();
 
 const props = withDefaults(defineProps<SentimentTrendProps>(), {
   loading: false,
@@ -66,7 +69,7 @@ function renderChart() {
     },
     series: [
       {
-        name: '正面',
+        name: t('charts.sentimentPositive'),
         type: 'line',
         data: positive,
         smooth: true,
@@ -82,7 +85,7 @@ function renderChart() {
         },
       },
       {
-        name: '负面',
+        name: t('charts.sentimentNegative'),
         type: 'line',
         data: negative,
         smooth: true,
@@ -98,7 +101,7 @@ function renderChart() {
         },
       },
       {
-        name: '中性',
+        name: t('charts.sentimentNeutral'),
         type: 'line',
         data: neutral,
         smooth: true,
@@ -153,7 +156,7 @@ watch(
 
 <template>
   <div class="dashboard-card">
-    <div class="dashboard-card__title">{{ title || '情感趋势' }}</div>
+    <div class="dashboard-card__title">{{ title || t('charts.sentimentTrend') }}</div>
     <div class="dashboard-card__body">
       <LoadingState v-if="loading" />
       <EmptyState v-else-if="empty || !data?.length" />

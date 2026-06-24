@@ -1,25 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { PageId } from '../../types/navigation';
-import { PAGE_TITLES, PAGE_PLACEHOLDER } from '../../types/navigation';
+import { pageTitle, useI18n } from '../../i18n';
 
 const props = defineProps<{
   pageId: PageId;
   description?: string;
 }>();
 
+const { t } = useI18n();
+
+const displayTitle = computed(() => pageTitle(props.pageId));
 const displayDesc = computed(
-  () =>
-    props.description ||
-    PAGE_PLACEHOLDER[props.pageId] ||
-    '该模块正在开发中，敬请期待。当前可先使用「趋势雷达」查看舆情数据。'
+  () => props.description || t('nav.placeholderHint'),
 );
 </script>
 
 <template>
   <div class="placeholder">
     <div class="placeholder__icon">🚧</div>
-    <h2 class="placeholder__title">{{ PAGE_TITLES[pageId] }}</h2>
+    <h2 class="placeholder__title">{{ displayTitle }}</h2>
     <p class="placeholder__desc">{{ displayDesc }}</p>
   </div>
 </template>

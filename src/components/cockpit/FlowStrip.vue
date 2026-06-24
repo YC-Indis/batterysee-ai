@@ -1,16 +1,24 @@
 <script setup lang="ts">
-import { COCKPIT_FLOW } from '../../types/navigation';
+import { computed } from 'vue';
+import { COCKPIT_FLOW_IDS, type PageId } from '../../types/navigation';
+import { useI18n } from '../../i18n';
 
-defineProps<{
-  active?: string;
+const props = defineProps<{
+  active?: PageId;
 }>();
+
+const { t } = useI18n();
+
+const steps = computed(() =>
+  COCKPIT_FLOW_IDS.map(id => ({ id, label: t(`nav.${id}`) })),
+);
 </script>
 
 <template>
   <div class="flow-strip">
-    <template v-for="(step, i) in COCKPIT_FLOW" :key="step">
-      <span class="flow-strip__step" :class="{ active: active === step }">{{ step }}</span>
-      <span v-if="i < COCKPIT_FLOW.length - 1" class="flow-strip__arrow">→</span>
+    <template v-for="(step, i) in steps" :key="step.id">
+      <span class="flow-strip__step" :class="{ active: active === step.id }">{{ step.label }}</span>
+      <span v-if="i < steps.length - 1" class="flow-strip__arrow">→</span>
     </template>
   </div>
 </template>

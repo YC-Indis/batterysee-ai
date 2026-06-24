@@ -1,15 +1,19 @@
 <script setup lang="ts">
-// 通用 Empty 状态组件
+import { computed } from 'vue';
+import { useI18n } from '../../i18n';
 
-defineProps<{
+const props = defineProps<{
   text?: string;
 }>();
+
+const { t } = useI18n();
+const displayText = computed(() => props.text || t('common.noData'));
 </script>
 
 <template>
   <div class="empty-state">
     <div class="empty-state__icon">📭</div>
-    <div class="empty-state__text">{{ text || '暂无数据' }}</div>
+    <div class="empty-state__text">{{ displayText }}</div>
   </div>
 </template>
 

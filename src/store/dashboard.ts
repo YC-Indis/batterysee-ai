@@ -1,8 +1,9 @@
 import { reactive, computed } from 'vue';
 import type { UnifiedPost, Platform, FilterState } from '../types/post';
 import { fetchPosts } from '../api/posts';
+import { extractHotWords } from '../utils/hotWords';
 
-export const allPlatforms: Platform[] = ['YouTube', 'Facebook', 'TikTok', 'X', 'Google', 'LinkedIn'];
+export const allPlatforms: Platform[] = ['YouTube', 'TikTok', 'X', 'Google', 'LinkedIn'];
 
 const state = reactive({
   posts: [] as UnifiedPost[],
@@ -38,7 +39,7 @@ function inDateRange(post: UnifiedPost, start: string, end: string): boolean {
 }
 
 export const filteredPosts = computed<UnifiedPost[]>(() => {
-  let result = state.posts;
+  let result = state.posts.filter(p => (p.platform as string) !== 'Facebook');
 
   if (state.filters.dateRange) {
     const [s, e] = state.filters.dateRange;
@@ -70,15 +71,16 @@ export const filteredPosts = computed<UnifiedPost[]>(() => {
 export const platformStats = computed(() => {
   const map: Record<Platform, { count: number; engagement: number }> = {
     YouTube: { count: 0, engagement: 0 },
-    Facebook: { count: 0, engagement: 0 },
     TikTok: { count: 0, engagement: 0 },
     X: { count: 0, engagement: 0 },
     Google: { count: 0, engagement: 0 },
     LinkedIn: { count: 0, engagement: 0 },
   };
   for (const p of filteredPosts.value) {
-    map[p.platform].count++;
-    map[p.platform].engagement += totalEngagement(p);
+    const bucket = map[p.platform];
+    if (!bucket) continue;
+    bucket.count++;
+    bucket.engagement += totalEngagement(p);
   }
   return map;
 });
@@ -114,7 +116,7 @@ export const topPosts = computed(() =>
 export const wordCloudData = computed(() => {
   const wordMap: Record<string, { count: number; category: string }> = {};
   for (const p of filteredPosts.value) {
-    for (const w of extractKeywords(p.title)) {
+    for (const w of extractHotWords(p.title)) {
       if (!wordMap[w]) wordMap[w] = { count: 0, category: p.category };
       wordMap[w].count++;
     }
@@ -135,11 +137,6 @@ function totalEngagement(p: UnifiedPost): number {
   const m = p.metrics;
   return (m.views || 0) + (m.likes || 0) + (m.comments || 0) + (m.shares || 0)
     + (m.reposts || 0) + (m.replies || 0) + (m.quotes || 0);
-}
-
-function extractKeywords(title: string): string[] {
-  const stop = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'in', 'of', 'for', 'on', 'with', 'at', 'by', 'from', 'is', 'are', 'was', 'were', 'this', 'that', 'it', 'be', 'will', 'has', 'have', 'had', 'not', 'but', 'they', 'you', 'your', 'we', 'our', 'his', 'her', 'its', 'their']);
-  return title.toLowerCase().split(/[^a-z0-9\u4e00-\u9fa5]+/).filter(w => w && !stop.has(w) && w.length >= 2);
 }
 
 export async function loadPosts() {

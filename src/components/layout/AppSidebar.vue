@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { NAV_ITEMS, type PageId } from '../../types/navigation';
+import { useI18n } from '../../i18n';
 
 const props = defineProps<{
   currentPage: PageId;
@@ -10,13 +11,16 @@ const emit = defineEmits<{
   navigate: [page: PageId];
 }>();
 
+const { t, locale, setLocale } = useI18n();
+
 const groupedItems = computed(() => {
   const groups: Array<{ title?: string; items: typeof NAV_ITEMS }> = [];
 
   for (const item of NAV_ITEMS) {
+    const groupTitle = item.group ? t(`navGroup.${item.group}`) : undefined;
     const last = groups[groups.length - 1];
-    if (!last || last.title !== item.group) {
-      groups.push({ title: item.group, items: [item] });
+    if (!last || last.title !== groupTitle) {
+      groups.push({ title: groupTitle, items: [item] });
     } else {
       last.items.push(item);
     }
@@ -24,6 +28,10 @@ const groupedItems = computed(() => {
 
   return groups;
 });
+
+function toggleLocale() {
+  setLocale(locale.value === 'zh' ? 'en' : 'zh');
+}
 </script>
 
 <template>
@@ -56,13 +64,17 @@ const groupedItems = computed(() => {
             @click="emit('navigate', item.id)"
           >
             <span class="sidebar__item-icon">{{ item.icon }}</span>
-            <span class="sidebar__item-label">{{ item.label }}</span>
+            <span class="sidebar__item-label">{{ t(`nav.${item.id}`) }}</span>
           </button>
         </div>
       </template>
     </nav>
 
     <div class="sidebar__footer">
+      <button type="button" class="sidebar__lang" :title="t('lang.switch')" @click="toggleLocale">
+        <span class="sidebar__lang-icon">🌐</span>
+        <span>{{ locale === 'zh' ? t('lang.en') : t('lang.zh') }}</span>
+      </button>
       <span class="sidebar__version">MVP v1.0</span>
     </div>
   </aside>
@@ -124,7 +136,6 @@ const groupedItems = computed(() => {
     }
   }
 
-  /* 首页与功能模块之间的分界（对齐 VapeSee） */
   &__group-block + &__group-block {
     margin-top: 6px;
     padding-top: 10px;
@@ -168,11 +179,39 @@ const groupedItems = computed(() => {
   &__footer {
     padding: 12px 16px;
     border-top: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__lang {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-bg-page);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+
+    &:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+  }
+
+  &__lang-icon {
+    font-size: 14px;
   }
 
   &__version {
     font-size: 11px;
     color: var(--color-text-placeholder);
+    text-align: center;
   }
 }
 </style>

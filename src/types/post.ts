@@ -1,5 +1,5 @@
 // 统一帖子模型
-export type Platform = 'YouTube' | 'Facebook' | 'TikTok' | 'X' | 'Google' | 'LinkedIn';
+export type Platform = 'YouTube' | 'TikTok' | 'X' | 'Google' | 'LinkedIn';
 
 export interface PostMetrics {
   views?: number;
@@ -17,9 +17,13 @@ export interface UnifiedPost {
   title: string;
   link: string;
   author: string;
-  publishedAt: string | null;   // ISO
+  publishedAt: string | null;
   category: string;
+  region?: string;
   batch: string;
+  level?: number;
+  riskType?: string;
+  riskReason?: string;
   metrics: PostMetrics;
 }
 

@@ -6,12 +6,21 @@ import WordCloud from '../components/charts/WordCloud.vue';
 import { useStore, buildPostsContext } from '../store/dashboard';
 import { chatLlm } from '../api/llm';
 import type { TagCategory } from '../types/trendRadar';
+import { pageSession } from '../store/pageSession';
+import { pageSubtitle, pageTitle, useI18n } from '../i18n';
 
+const { t } = useI18n();
 const { wordCloudData, state } = useStore();
 
-const selectedTag = ref<string | null>(null);
+const selectedTag = computed({
+  get: () => pageSession.contentOpportunity.selectedTag || null,
+  set: v => { pageSession.contentOpportunity.selectedTag = v || ''; },
+});
 const adoptedIdeas = ref<string[]>([]);
-const strategyText = ref('');
+const strategyText = computed({
+  get: () => pageSession.contentOpportunity.strategyText,
+  set: v => { pageSession.contentOpportunity.strategyText = v; },
+});
 const strategyLoading = ref(false);
 
 const loading = computed(() => state.loading);
@@ -28,9 +37,9 @@ const wordCloudChartData = computed(() =>
 async function onTagClick(text: string) {
   selectedTag.value = '#' + text;
   strategyLoading.value = true;
-  strategyText.value = '';
+  pageSession.contentOpportunity.strategyText = '';
   try {
-    strategyText.value = await chatLlm(
+    const reply = await chatLlm(
       'opportunity',
       `围绕标签「${text}」输出可落地的海外营销策略。`,
       {
@@ -39,8 +48,10 @@ async function onTagClick(text: string) {
         posts: buildPostsContext(8),
       },
     );
+    pageSession.contentOpportunity.strategyText = reply.content;
   } catch (e) {
-    strategyText.value = '生成失败：' + (e instanceof Error ? e.message : '未知错误');
+    const msg = e instanceof Error ? e.message : t('common.unknownError');
+    pageSession.contentOpportunity.strategyText = t('opportunity.genFailed', { msg });
   } finally {
     strategyLoading.value = false;
   }
@@ -56,10 +67,10 @@ function adoptStrategy() {
 <template>
   <div class="page">
     <PageHeader
-      title="内容机会 · 热点话题识别"
-      subtitle="点击词云标签，DeepSeek 实时生成营销策略"
+      :title="pageTitle('content-opportunity')"
+      :subtitle="pageSubtitle('content-opportunity')"
     />
-    <FlowStrip active="内容机会" />
+    <FlowStrip active="content-opportunity" />
 
     <div class="wordcloud-section">
       <WordCloud
@@ -72,23 +83,23 @@ function adoptStrategy() {
 
     <div class="dual-panel">
       <div class="panel-card">
-        <h3>AI 营销策略推荐</h3>
+        <h3>{{ t('opportunity.strategyTitle') }}</h3>
         <div v-if="!selectedTag" class="panel-empty">
-          点击上方词云任意关键词，DeepSeek 将生成营销策略。
+          {{ t('opportunity.pickTag') }}
         </div>
-        <div v-else-if="strategyLoading" class="panel-empty">AI 正在分析 {{ selectedTag }}…</div>
+        <div v-else-if="strategyLoading" class="panel-empty">{{ t('opportunity.analyzing', { tag: selectedTag }) }}</div>
         <div v-else class="strategy-card">
           <div class="strategy-card__tag">{{ selectedTag }}</div>
           <pre class="strategy-card__text">{{ strategyText }}</pre>
-          <button class="btn-primary" @click="adoptStrategy">采纳至 Idea 库</button>
+          <button class="btn-primary" @click="adoptStrategy">{{ t('opportunity.adopt') }}</button>
         </div>
-        <p class="panel-note">内容由 DeepSeek 基于监测数据库生成，仅供参考。</p>
+        <p class="panel-note">{{ t('opportunity.note') }}</p>
       </div>
 
       <div class="panel-card">
-        <h3>Idea 策略库 <span class="badge">{{ adoptedIdeas.length }}</span></h3>
+        <h3>{{ t('opportunity.ideaTitle') }} <span class="badge">{{ adoptedIdeas.length }}</span></h3>
         <div v-if="!adoptedIdeas.length" class="panel-empty">
-          采纳策略后将显示在此，可流转至「选题推荐」「内容生产」。
+          {{ t('opportunity.ideaEmpty') }}
         </div>
         <ul v-else class="idea-list">
           <li v-for="idea in adoptedIdeas" :key="idea">{{ idea }}</li>

@@ -3,6 +3,9 @@ import { computed } from 'vue';
 import type { ScoreCardsProps, ScoreItem } from '../../types/trendRadar';
 import LoadingState from '../common/LoadingState.vue';
 import EmptyState from '../common/EmptyState.vue';
+import { useI18n } from '../../i18n';
+
+const { t } = useI18n();
 
 const props = withDefaults(defineProps<ScoreCardsProps>(), {
   loading: false,
@@ -17,10 +20,10 @@ function scoreColor(score: number): string {
 }
 
 function scoreLabel(score: number): string {
-  if (score >= 80) return '优秀';
-  if (score >= 60) return '良好';
-  if (score >= 40) return '一般';
-  return '较弱';
+  if (score >= 80) return t('charts.scoreExcellent');
+  if (score >= 60) return t('charts.scoreGood');
+  if (score >= 40) return t('charts.scoreFair');
+  return t('charts.scoreWeak');
 }
 
 const totalScore = computed(() => {
@@ -31,7 +34,7 @@ const totalScore = computed(() => {
 
 <template>
   <div class="dashboard-card">
-    <div class="dashboard-card__title">{{ 'AI 趋势分析' }}</div>
+    <div class="dashboard-card__title">{{ t('charts.aiTrend') }}</div>
     <div class="dashboard-card__body">
       <LoadingState v-if="loading" />
       <EmptyState v-else-if="empty || !items?.length" />
@@ -40,7 +43,7 @@ const totalScore = computed(() => {
           <div class="score-cards__total-value" :style="{ color: scoreColor(totalScore) }">
             {{ totalScore }}
           </div>
-          <div class="score-cards__total-label">综合指数</div>
+          <div class="score-cards__total-label">{{ t('charts.compositeIndex') }}</div>
           <div v-if="statusText" class="score-cards__total-status">{{ statusText }}</div>
         </div>
         <div class="score-cards__list">

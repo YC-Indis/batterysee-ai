@@ -1,74 +1,28 @@
-# 数据 API 规范（替代飞书）
+# BatterySee API 说明
 
-n8n 工作流 **WF1 数据采集** 的最后一环：HTTP 请求节点调用本 API，不再写飞书。
+后端入口：`server/main.py`，默认 `http://127.0.0.1:8000`。
 
-## 端点
+在线文档：**http://127.0.0.1:8000/docs**
 
-### `POST /api/v1/posts/ingest`
+## 核心接口
 
-批量写入/更新帖子（按 `link` 去重 upsert）。
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | /health | 健康检查 |
+| GET | /api/v1/diagnostics | 连接自检 |
+| GET/PUT | /api/v1/settings | DeepSeek 与平台 Key |
+| POST | /api/v1/collect/start | 后台采集（推荐） |
+| GET | /api/v1/collect/jobs/{id} | 查询采集任务 |
+| GET/PUT | /api/v1/search-presets | 检索条目记忆 |
+| GET | /api/v1/posts | 帖文列表 |
+| POST | /api/v1/llm/chat | DeepSeek 对话（RAG） |
+| GET | /api/v1/risk/alerts | 风险预警 |
 
-**Headers**
-```
-Authorization: Bearer ${DATA_API_KEY}
-Content-Type: application/json
-```
+## 数据
 
-**Body**
-```json
-{
-  "batch": "2026-06-19 #001",
-  "platform": "YouTube",
-  "posts": [
-    {
-      "platform": "YouTube",
-      "title": "...",
-      "link": "https://youtube.com/watch?v=xxx",
-      "author": "Channel",
-      "category": "矿产材料",
-      "published_at": "2026-06-18T12:00:00Z",
-      "metrics": { "views": 1000 }
-    }
-  ]
-}
-```
+- SQLite：`server/data/battery.db`
+- 帖文表 `posts`、检索预设 `search_presets`、采集任务 `collect_jobs`、风险 `risk_alerts`
 
-**Response**
-```json
-{ "inserted": 5, "updated": 0, "batch": "2026-06-19 #001" }
-```
+## 鉴权
 
-### `GET /api/v1/posts`
-
-前端驾驶舱读取（替代 `unifiedPosts.json` 静态 import）。
-
-Query: `platform`, `category`, `since`, `limit`, `offset`
-
-### `POST /api/v1/knowledge/sync`
-
-可选：触发知识库增量同步（后续 RAG 阶段）。
-
----
-
-## 与旧 n8n（飞书版）的对应关系
-
-| 旧节点 | 新方案 |
-|---------|--------|
-| Manual Trigger | n8n **手动触发** 或 **Schedule** |
-| HTTP RapidAPI × N | n8n **HTTP Request** 节点 |
-| Code Format | n8n **Code** 节点 |
-| Merge + Dedup | n8n **Merge** + **Code** |
-| Feishu Write | **POST /api/v1/posts/ingest** |
-
-工作流文件：`n8n/battery-wf1-youtube-v4.json`
-
----
-
-## 部署建议（SaaS 前期）
-
-| 组件 | 推荐 |
-|------|------|
-| 数据库 | PostgreSQL（Supabase 免费层 / 自建 VPS） |
-| API | FastAPI，单容器 |
-| 采集 | n8n 本地或 VPS（http://localhost:5678） |
-| 前端 | 静态构建 + Nginx |
+`POST /api/v1/posts/ingest` 需 Header `X-API-Key`（与 `DATA_API_KEY` 一致）。其余接口本地开发默认开放。

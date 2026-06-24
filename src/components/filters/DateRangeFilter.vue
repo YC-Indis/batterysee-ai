@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useStore } from '../../store/dashboard';
+import { useI18n } from '../../i18n';
+
 const { state, setQuickRange } = useStore();
-const options: Array<{ label: string; value: 7 | 14 | 30 | null }> = [
-  { label: '全部', value: null },
-  { label: '近7天', value: 7 },
-  { label: '近14天', value: 14 },
-  { label: '近30天', value: 30 },
-];
+const { t } = useI18n();
+
+const options = computed(() => [
+  { label: t('filters.all'), value: null as 7 | 14 | 30 | null },
+  { label: t('filters.last7'), value: 7 as const },
+  { label: t('filters.last14'), value: 14 as const },
+  { label: t('filters.last30'), value: 30 as const },
+]);
+
 function active(v: 7 | 14 | 30 | null) {
   return state.filters.quickRange === v && !state.filters.dateRange;
 }
@@ -14,7 +20,7 @@ function active(v: 7 | 14 | 30 | null) {
 
 <template>
   <div class="filter-group">
-    <span class="filter-label">时间</span>
+    <span class="filter-label">{{ t('filters.time') }}</span>
     <div class="filter-btns">
       <button
         v-for="opt in options"

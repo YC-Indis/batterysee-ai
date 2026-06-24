@@ -6,7 +6,6 @@ const { state, selectPost } = useStore();
 
 const platformColor: Record<string, string> = {
   YouTube: '#ff0000',
-  Facebook: '#1877f2',
   TikTok: '#00f2ea',
   X: '#1d9bf0',
   Google: '#4285f4',

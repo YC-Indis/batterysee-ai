@@ -1,36 +1,43 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
+import { pageSession } from '../store/pageSession';
 import PageHeader from '../components/cockpit/PageHeader.vue';
 import FlowStrip from '../components/cockpit/FlowStrip.vue';
 import StatCards from '../components/layout/StatCards.vue';
 import { demoTopicTitle, demoPlatforms } from '../mock/cockpitDemo';
 import { chatLlm } from '../api/llm';
 import { buildPostsContext } from '../store/dashboard';
+import { pageTitle, useI18n } from '../i18n';
 
-const topic = ref(demoTopicTitle);
-const angle = ref('');
+const { t } = useI18n();
+
+const topic = computed({
+  get: () => pageSession.topicRecommendation.topic || demoTopicTitle,
+  set: v => { pageSession.topicRecommendation.topic = v; },
+});
+const angle = computed({
+  get: () => pageSession.topicRecommendation.angle,
+  set: v => { pageSession.topicRecommendation.angle = v; },
+});
+const previewText = computed({
+  get: () => pageSession.topicRecommendation.previewText,
+  set: v => { pageSession.topicRecommendation.previewText = v; },
+});
+
 const activePlatform = ref<(typeof demoPlatforms)[number]>('TikTok');
 const generating = ref(false);
-const previewText = ref('');
 
-const statCards = [
-  { label: '待生成选题', value: 1, sub: 'DeepSeek 驱动' },
-  { label: '当前话题', value: 'Solid State', sub: '固态电池量产进展' },
-  { label: '覆盖平台', value: '4', sub: 'TikTok / YouTube / X / LinkedIn' },
-];
-
-const platformHints: Record<string, string> = {
-  TikTok: '短视频种草 · 15-60s · 痛点切入',
-  YouTube: '深度解读 · 3-8min · 技术对比',
-  X: '快讯 thread · 280字 · 行业观点',
-  LinkedIn: '专业长文 · 行业洞察',
-};
+const statCards = computed(() => [
+  { label: t('topic.genTopics'), value: 1, sub: t('topic.resultTitle') },
+  { label: t('production.idea'), value: 'Solid State', sub: demoTopicTitle },
+  { label: t('topic.pickPlatform'), value: '4', sub: demoPlatforms.join(' / ') },
+]);
 
 async function generateTopic() {
   generating.value = true;
-  previewText.value = '';
+  pageSession.topicRecommendation.previewText = '';
   try {
-    previewText.value = await chatLlm(
+    const reply = await chatLlm(
       'topic',
       `为 ${activePlatform.value} 平台生成选题方案。`,
       {
@@ -41,8 +48,10 @@ async function generateTopic() {
         posts: buildPostsContext(8),
       },
     );
+    pageSession.topicRecommendation.previewText = reply.content;
   } catch (e) {
-    previewText.value = '生成失败：' + (e instanceof Error ? e.message : '未知错误');
+    const msg = e instanceof Error ? e.message : t('common.unknownError');
+    pageSession.topicRecommendation.previewText = t('topic.genFailed', { msg });
   } finally {
     generating.value = false;
   }
@@ -51,16 +60,13 @@ async function generateTopic() {
 
 <template>
   <div class="page">
-    <PageHeader
-      title="选题推荐 · 分平台选题"
-      subtitle="一个热点 → 四套平台选题变体 · DeepSeek"
-    />
-    <FlowStrip active="选题推荐" />
+    <PageHeader :title="pageTitle('topic-recommendation')" />
+    <FlowStrip active="topic-recommendation" />
 
     <StatCards :items="statCards" />
 
     <div class="topic-bar">
-      <label>当前话题</label>
+      <label>{{ t('production.idea') }}</label>
       <input v-model="topic" class="topic-input" />
     </div>
 
@@ -76,23 +82,22 @@ async function generateTopic() {
 
     <div class="split-panel">
       <div class="config-card">
-        <h3>{{ activePlatform }} 选题配置</h3>
-        <p class="hint">{{ platformHints[activePlatform] }}</p>
+        <h3>{{ activePlatform }} · {{ t('topic.pickPlatform') }}</h3>
         <div class="field">
-          <label>参考角度（可选）</label>
-          <textarea v-model="angle" placeholder="例如：对比宁德时代 / 丰田固态电池路线…" rows="3" />
+          <label>{{ t('production.reference') }}</label>
+          <textarea v-model="angle" :placeholder="t('production.referencePh')" rows="3" />
         </div>
         <button class="btn-primary" :disabled="generating" @click="generateTopic">
-          {{ generating ? '生成中…' : '生成平台选题' }}
+          {{ generating ? t('topic.generating') : t('topic.genTopics') }}
         </button>
       </div>
 
       <div class="preview-card">
-        <h3>选题预览 <span class="tag">DeepSeek</span></h3>
-        <div v-if="generating" class="preview-empty">AI 正在生成 {{ activePlatform }} 选题…</div>
+        <h3>{{ t('topic.resultTitle') }}</h3>
+        <div v-if="generating" class="preview-empty">{{ t('topic.generating') }} · {{ activePlatform }}</div>
         <pre v-else-if="previewText" class="preview-text">{{ previewText }}</pre>
         <div v-else class="preview-empty">
-          选择平台并点击「生成平台选题」，预览将在此显示。
+          {{ t('topic.empty') }}
         </div>
       </div>
     </div>
@@ -159,21 +164,6 @@ async function generateTopic() {
     align-items: center;
     gap: 8px;
   }
-}
-
-.tag {
-  font-size: 10px;
-  padding: 2px 8px;
-  background: var(--color-bg-page);
-  border-radius: 10px;
-  font-weight: 400;
-  color: var(--color-text-secondary);
-}
-
-.hint {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  margin: 0 0 16px;
 }
 
 .field {

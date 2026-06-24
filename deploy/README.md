@@ -1,58 +1,39 @@
 # BatterySee 部署说明
 
-## 最低配上云（推荐路径）
-
-| 组件 | 服务 | 说明 |
-|------|------|------|
-| 数据库 | **Supabase**（已有项目 `wdlikzzeclfbwwwesxcq`） | 免费 PostgreSQL，在 SQL Editor 执行 `supabase/migrations/001_schema.sql` |
-| API + 前端 | **一台 VPS** 或 **Render/Fly.io** | 用 Docker 一键启动 |
-| 采集 | **n8n** | 与 API 同机或单独 VPS，Webhook 地址填到「系统设置」 |
-
-Supabase **只提供数据库**，不跑 Python/Vue。API 仍需部署在 VPS / PaaS。
-
-### Docker 一键启动（本地或 VPS 相同）
+## Docker（海外 VPS 推荐）
 
 ```bash
-# 1. 复制环境变量
-cp server/.env.example server/.env
-# 编辑 server/.env：DEEPSEEK_API_KEY、N8N_WEBHOOK_URL
-
-# 2. 启动（前端 8080 + API 8000，一个命令）
+cp server/.env.example server/.env   # 填入 DEEPSEEK_API_KEY
 docker compose up -d --build
-
-# 3. 浏览器打开
-http://服务器IP:8080
 ```
 
-上云后用户只访问 **8080**，不会再出现「只开了前端忘开后端」。
+| 端口 | 服务 |
+|------|------|
+| 8080 | Vue 驾驶舱 |
+| 8000 | FastAPI |
 
-### Supabase 连接
+访问：**http://服务器IP:8080**
 
-在 Supabase Dashboard → Project Settings → Database 复制连接串，写入 `server/.env`：
+## 架构
 
-```
-DATABASE_URL=postgresql://postgres.[ref]:[password]@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres
-SUPABASE_PROJECT_REF=wdlikzzeclfbwwwesxcq
-```
+- **前端**：Vue 3 + Vite
+- **后端**：FastAPI + SQLite（`server/data/battery.db`）
+- **采集**：后端直调 RapidAPI（YouTube / X / TikTok / Facebook），无需 n8n
 
-> 当前版本默认 SQLite；接 Supabase Postgres 需在后续版本切换 `DATABASE_URL`（甲方交付时可作为 Phase 2）。
+## 环境变量（server/.env）
 
-## n8n 对接
+| 变量 | 说明 |
+|------|------|
+| DEEPSEEK_API_KEY | DeepSeek 对话与风险定级 |
+| RAPIDAPI_KEY | 可选，预填 4 平台 Key |
+| DATA_API_KEY | 内部 API 鉴权，默认 dev-local-key-change-me |
 
-1. 在 n8n 创建 **Webhook** 节点，路径如 `/webhook/battery-wf1`
-2. 「系统设置」填入：`http://你的n8n地址/webhook/battery-wf1`
-3. 「内容检索」提交任务 → 点击 **开始采集**
-4. 或 n8n 定时 GET：`http://api:8000/api/v1/search-jobs/n8n-export?status=pending`
+平台 RapidAPI Key 也可在驾驶舱「内容检索」页分别填写。
 
-## GitHub 交付甲方
+## 故障排查
 
-- 仓库不含 `server/.env`（密钥由甲方自行填写）
-- 提供 `server/.env.example` 模板
-- 甲方 clone 后：`docker compose up -d --build`
-
-## 费用参考
-
-- Supabase 免费层：数据库
-- VPS 2C2G：约 ¥40–70/月（跑 docker compose + n8n）
-- DeepSeek API：按量计费
-- RapidAPI：按订阅
+| 现象 | 处理 |
+|------|------|
+| 驾驶舱打不开 | `docker compose ps` 确认 web/api 均为 Up |
+| 采集无数据 | 检查 RapidAPI Key；海外 VPS 无需代理 |
+| LLM 无响应 | 系统设置或 .env 中配置 DeepSeek Key |

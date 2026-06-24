@@ -1,30 +1,31 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed } from 'vue';
 import PageHeader from '../components/cockpit/PageHeader.vue';
 import FlowStrip from '../components/cockpit/FlowStrip.vue';
-import { COCKPIT_FLOW, NAV_ITEMS, type PageId } from '../types/navigation';
+import { COCKPIT_FLOW_IDS, NAV_ITEMS, type PageId } from '../types/navigation';
+import { useI18n } from '../i18n';
 
 const emit = defineEmits<{
   navigate: [page: PageId];
 }>();
 
-const modules = COCKPIT_FLOW.map((name) => {
-  const nav = NAV_ITEMS.find(n => n.label === name);
-  return { name, id: nav?.id as PageId, icon: nav?.icon ?? '📌' };
-});
+const { t, tList } = useI18n();
 
-const dataNote = ref([
-  '左侧「内容检索」提交 A–F 标签与检索词，点击「开始采集」触发 n8n',
-  '「系统设置」可更换 DeepSeek API Key 与模型',
-  '上云后使用 docker compose up 一键启动，无需分别开前后端',
-]);
+const modules = computed(() =>
+  COCKPIT_FLOW_IDS.map(id => {
+    const nav = NAV_ITEMS.find(n => n.id === id);
+    return { id, icon: nav?.icon ?? '📌', name: t(`nav.${id}`) };
+  }),
+);
+
+const dataNote = computed(() => tList('pages.home.notes'));
 </script>
 
 <template>
   <div class="page">
     <PageHeader
-      title="首页 · 驾驶舱总览"
-      subtitle="趋势发现 → 内容机会 → 选题推荐 → 内容生产 → 风险预警 → 账号分发"
+      :title="t('pages.home.title')"
+      :subtitle="t('pages.home.subtitle')"
     />
 
     <FlowStrip />
@@ -38,12 +39,12 @@ const dataNote = ref([
       >
         <span class="module-card__icon">{{ mod.icon }}</span>
         <span class="module-card__name">{{ mod.name }}</span>
-        <span class="module-card__hint">点击进入模块</span>
+        <span class="module-card__hint">{{ t('pages.home.enterModule') }}</span>
       </button>
     </div>
 
     <div class="info-card">
-      <h3>平台说明</h3>
+      <h3>{{ t('pages.home.platformGuide') }}</h3>
       <ul>
         <li v-for="(line, i) in dataNote" :key="i">{{ line }}</li>
       </ul>

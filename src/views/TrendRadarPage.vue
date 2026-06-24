@@ -14,8 +14,13 @@ import DateRangeFilter from '../components/filters/DateRangeFilter.vue';
 import PlatformFilter from '../components/filters/PlatformFilter.vue';
 import CategoryFilter from '../components/filters/CategoryFilter.vue';
 import SearchBox from '../components/filters/SearchBox.vue';
+import { COLLECT_PLATFORMS } from '../constants/platforms';
 import type { TagCategory } from '../types/trendRadar';
 import { chatLlm } from '../api/llm';
+import { pageSession } from '../store/pageSession';
+import { useI18n } from '../i18n';
+
+const { t, locale } = useI18n();
 
 const {
   state,
@@ -28,10 +33,16 @@ const {
   loadPosts,
 } = useStore();
 
-const topicInput = ref('');
+const topicInput = computed({
+  get: () => pageSession.trendRadar.topicInput,
+  set: v => { pageSession.trendRadar.topicInput = v; },
+});
 const showDetails = ref(true);
 const reportLoading = ref(false);
-const reportText = ref('');
+const reportText = computed({
+  get: () => pageSession.trendRadar.reportText,
+  set: v => { pageSession.trendRadar.reportText = v; },
+});
 const quickDays = [7, 14, 30] as const;
 
 const loading = computed(() => state.loading);
@@ -39,7 +50,6 @@ const empty = computed(() => !state.loading && !state.error && filteredPosts.val
 
 const platformColors: Record<string, string> = {
   YouTube: '#ff0000',
-  Facebook: '#1877f2',
   TikTok: '#000000',
   X: '#1d9bf0',
   Google: '#4285f4',
@@ -52,6 +62,7 @@ function calcEngagement(p: (typeof filteredPosts.value)[number]): number {
 }
 
 const statCards = computed(() => {
+  void locale.value;
   const count = filteredPosts.value.length;
   const ps = platformStats.value;
   const total = count || 1;
@@ -72,25 +83,26 @@ const statCards = computed(() => {
 
   return [
     {
-      label: '监测帖文数（当前周期）',
+      label: t('radar.statPosts'),
       value: count,
-      sub: '基于当前监测数据库中与电池行业相关的动态',
+      sub: t('radar.statPostsSub'),
     },
     {
-      label: '平台分布',
-      value: bars[0]?.name || '—',
-      sub: bars.length ? `Top 平台占比 ${bars[0]?.percent}%` : '暂无数据',
+      label: t('radar.statPlatform'),
+      value: bars[0]?.name || t('common.dash'),
+      sub: bars.length ? t('radar.statPlatformSub', { n: bars[0]?.percent ?? 0 }) : t('radar.statPlatformEmpty'),
       bars,
     },
     {
-      label: '综合指数',
+      label: t('radar.statComposite'),
       value: `${composite} / 100`,
-      sub: '受众 · 传播 · 互动 · 品牌 · 覆盖 五维加权',
+      sub: t('radar.statCompositeSub'),
     },
   ];
 });
 
 const fiveDimScores = computed(() => {
+  void locale.value;
   const posts = filteredPosts.value;
   if (!posts.length) return [];
 
@@ -113,11 +125,11 @@ const fiveDimScores = computed(() => {
   const norm = (v: number, scale: number) => Math.min(100, Math.max(0, Math.round(v / n / scale * 100)));
 
   return [
-    { dimension: '受众关注度', value: norm(totalViews, 500), max: 100 },
-    { dimension: '内容传播力', value: norm(totalShares, 5), max: 100 },
-    { dimension: '用户互动性', value: norm(totalInteraction, 20), max: 100 },
-    { dimension: '品牌影响力', value: norm(totalEngagement, 200), max: 100 },
-    { dimension: '监测覆盖度', value: Math.round((platforms.size / 4) * 100), max: 100 },
+    { dimension: t('radar.dimAudience'), value: norm(totalViews, 500), max: 100 },
+    { dimension: t('radar.dimSpread'), value: norm(totalShares, 5), max: 100 },
+    { dimension: t('radar.dimInteraction'), value: norm(totalInteraction, 20), max: 100 },
+    { dimension: t('radar.dimBrand'), value: norm(totalEngagement, 200), max: 100 },
+    { dimension: t('radar.dimCoverage'), value: Math.round((platforms.size / COLLECT_PLATFORMS.length) * 100), max: 100 },
   ];
 });
 
@@ -183,14 +195,14 @@ function isQuickActive(days: 7 | 14 | 30) {
 
 async function generateReport() {
   reportLoading.value = true;
-  reportText.value = '';
+  pageSession.trendRadar.reportText = '';
 
-  const topic = topicInput.value.trim() || '电池行业海外舆情';
+  const topic = topicInput.value.trim() || t('radar.defaultTopic');
   const dims = fiveDimScores.value;
-  const topPlatform = statCards.value[1]?.bars?.[0]?.name || '多平台';
+  const topPlatform = statCards.value[1]?.bars?.[0]?.name || t('radar.multiPlatform');
 
   try {
-    reportText.value = await chatLlm(
+    const reply = await chatLlm(
       'report',
       `请撰写「${topic}」的趋势分析报告，结合以下监测数据。`,
       {
@@ -209,8 +221,9 @@ async function generateReport() {
         })),
       },
     );
+    pageSession.trendRadar.reportText = reply.content;
   } catch (e) {
-    reportText.value = '生成失败：' + (e instanceof Error ? e.message : '未知错误');
+    pageSession.trendRadar.reportText = t('radar.genFailed', { msg: e instanceof Error ? e.message : t('common.unknownError') });
   } finally {
     reportLoading.value = false;
   }
@@ -220,16 +233,16 @@ async function generateReport() {
 <template>
   <div class="trend-page">
     <div class="trend-page__header">
-      <h1 class="page-title">趋势雷达 · 五维社媒分析</h1>
+      <h1 class="page-title">{{ t('pages.trend-radar.title') }}</h1>
       <div class="header-actions">
         <button class="refresh-btn" :disabled="state.loading" @click="loadPosts()">
-          {{ state.loading ? '加载中…' : '刷新数据' }}
+          {{ state.loading ? t('common.loading') : t('radar.refreshData') }}
         </button>
         <span class="sync-badge" :class="{ error: !!state.error, loading: state.loading }">
           <span class="dot"></span>
-          <template v-if="state.loading">正在加载…</template>
-          <template v-else-if="state.error">API 未连接</template>
-          <template v-else>已加载 {{ state.posts.length }} 条 · n8n WF1</template>
+          <template v-if="state.loading">{{ t('radar.loadingPosts') }}</template>
+          <template v-else-if="state.error">{{ t('radar.apiDisconnected') }}</template>
+          <template v-else>{{ t('radar.loaded', { n: state.posts.length }) }}</template>
         </span>
       </div>
     </div>
@@ -244,7 +257,7 @@ async function generateReport() {
       <div class="trend-page__workspace">
         <div class="control-panel">
           <div class="control-section">
-            <label class="control-label">分析周期</label>
+            <label class="control-label">{{ t('radar.period') }}</label>
             <div class="pill-group">
               <button
                 v-for="d in quickDays"
@@ -252,29 +265,29 @@ async function generateReport() {
                 class="pill"
                 :class="{ active: isQuickActive(d) }"
                 @click="setQuickRange(d)"
-              >{{ d }} 天</button>
+              >{{ t('radar.days', { n: d }) }}</button>
             </div>
           </div>
 
           <div class="control-section">
-            <label class="control-label">监测特定话题（可选）</label>
+            <label class="control-label">{{ t('radar.topicLabel') }}</label>
             <input
               v-model="topicInput"
               class="topic-input"
-              placeholder="例如：固态电池 · 续航焦虑 · 锂价波动"
+              :placeholder="t('radar.topicPh')"
             />
           </div>
 
           <button class="generate-btn" :disabled="reportLoading" @click="generateReport">
             <span v-if="reportLoading" class="spinner"></span>
             <span v-else>✨</span>
-            {{ reportLoading ? 'AI 分析中…' : '生成雷达分析报告' }}
+            {{ reportLoading ? t('radar.generating') : t('radar.generate') }}
           </button>
 
           <div class="radar-wrap">
             <RadarChart
               :data="radarChartData"
-              title="五维雷达图"
+              :title="t('radar.radarTitle')"
               :loading="loading"
               :empty="empty"
             />
@@ -283,9 +296,9 @@ async function generateReport() {
 
         <div class="report-panel">
           <div class="report-panel__header">
-            <h3>AI 趋势分析报告</h3>
-            <span v-if="reportLoading" class="report-status">AI 正在分析…</span>
-            <span v-else-if="reportText" class="report-status done">分析完成</span>
+            <h3>{{ t('radar.reportTitle') }}</h3>
+            <span v-if="reportLoading" class="report-status">{{ t('radar.analyzing') }}</span>
+            <span v-else-if="reportText" class="report-status done">{{ t('radar.done') }}</span>
           </div>
 
           <div class="metric-row">
@@ -298,11 +311,11 @@ async function generateReport() {
           <div class="report-body">
             <div v-if="reportLoading" class="report-placeholder">
               <div class="report-loading-bar"></div>
-              <p>正在结合雷达数据与话题输入生成报告…</p>
+              <p>{{ t('radar.reportLoading') }}</p>
             </div>
             <pre v-else-if="reportText" class="report-text">{{ reportText }}</pre>
             <div v-else class="report-placeholder">
-              <p>点击「生成雷达分析报告」，DeepSeek 将基于当前筛选数据输出趋势解读。</p>
+              <p>{{ t('radar.reportEmpty') }}</p>
             </div>
           </div>
         </div>
@@ -316,8 +329,8 @@ async function generateReport() {
       <PlatformFilter />
       <CategoryFilter />
       <SearchBox />
-      <button class="reset-btn" @click="resetFilters">重置</button>
-      <span class="filter-count">{{ filteredPosts.length }} 条结果</span>
+      <button class="reset-btn" @click="resetFilters">{{ t('common.reset') }}</button>
+      <span class="filter-count">{{ t('common.results', { n: filteredPosts.length }) }}</span>
     </div>
 
     <div class="wordcloud-section">
@@ -325,7 +338,7 @@ async function generateReport() {
     </div>
 
     <button class="details-toggle" @click="showDetails = !showDetails">
-      {{ showDetails ? '收起更多图表 ▲' : '展开更多图表 ▼' }}
+      {{ showDetails ? t('radar.collapseCharts') : t('radar.expandCharts') }}
     </button>
 
     <div v-if="showDetails" class="details-section">
@@ -336,7 +349,7 @@ async function generateReport() {
       <div class="details-row details-row--2">
         <HotTopicList :data="hotTopicsData" :loading="loading" :empty="empty" />
         <div class="dashboard-card table-card placeholder-card">
-          <div class="dashboard-card__title">数据明细</div>
+          <div class="dashboard-card__title">{{ t('radar.dataDetail') }}</div>
           <div class="dashboard-card__body">
             <PostTable />
           </div>
@@ -651,8 +664,8 @@ async function generateReport() {
 
 .report-text {
   font-family: inherit;
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.75;
   color: var(--color-text-regular);
   white-space: pre-wrap;
   margin: 0;

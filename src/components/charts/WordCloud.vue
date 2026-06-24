@@ -5,6 +5,9 @@ import 'echarts-wordcloud';
 import type { WordCloudProps, WordCloudItem } from '../../types/trendRadar';
 import LoadingState from '../common/LoadingState.vue';
 import EmptyState from '../common/EmptyState.vue';
+import { useI18n } from '../../i18n';
+
+const { t } = useI18n();
 
 const props = withDefaults(defineProps<WordCloudProps>(), {
   loading: false,
@@ -134,11 +137,11 @@ watch(
 <template>
   <div class="dashboard-card">
     <div class="dashboard-card__title">
-      关键词云
+      {{ t('charts.wordCloud') }}
       <span class="legend">
-        <span class="legend__item"><span class="legend__dot legend__dot--audience"></span>受众标签</span>
-        <span class="legend__item"><span class="legend__dot legend__dot--content"></span>内容标签</span>
-        <span class="legend__item"><span class="legend__dot legend__dot--region"></span>区域标签</span>
+        <span class="legend__item"><span class="legend__dot legend__dot--audience"></span>{{ t('charts.wordCloudLegendAudience') }}</span>
+        <span class="legend__item"><span class="legend__dot legend__dot--content"></span>{{ t('charts.wordCloudLegendContent') }}</span>
+        <span class="legend__item"><span class="legend__dot legend__dot--region"></span>{{ t('charts.wordCloudLegendRegion') }}</span>
       </span>
     </div>
     <div class="dashboard-card__body">

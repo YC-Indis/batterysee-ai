@@ -1,24 +1,35 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { pageSession } from '../store/pageSession';
 import PageHeader from '../components/cockpit/PageHeader.vue';
 import FlowStrip from '../components/cockpit/FlowStrip.vue';
 import StatCards from '../components/layout/StatCards.vue';
 import { demoIdeas } from '../mock/cockpitDemo';
 import { chatLlm } from '../api/llm';
 import { buildPostsContext } from '../store/dashboard';
+import { pageTitle, useI18n } from '../i18n';
+import { PRODUCTION_PLATFORMS } from '../constants/platforms';
+
+const { t } = useI18n();
 
 const selectedPlatform = ref('TikTok');
 const selectedIdea = ref(demoIdeas[0]?.title || '');
-const referenceText = ref('');
+const referenceText = computed({
+  get: () => pageSession.contentProduction.referenceText,
+  set: v => { pageSession.contentProduction.referenceText = v; },
+});
 const generating = ref(false);
-const previewText = ref('');
-const platforms = ['TikTok', 'YouTube', 'X', 'LinkedIn'];
+const previewText = computed({
+  get: () => pageSession.contentProduction.previewText,
+  set: v => { pageSession.contentProduction.previewText = v; },
+});
+const platforms = [...PRODUCTION_PLATFORMS];
 
 async function generateScript() {
   generating.value = true;
-  previewText.value = '';
+  pageSession.contentProduction.previewText = '';
   try {
-    previewText.value = await chatLlm(
+    const reply = await chatLlm(
       'production',
       `为 ${selectedPlatform.value} 生成完整内容脚本。`,
       {
@@ -29,33 +40,32 @@ async function generateScript() {
         posts: buildPostsContext(6),
       },
     );
+    pageSession.contentProduction.previewText = reply.content;
   } catch (e) {
-    previewText.value = '生成失败：' + (e instanceof Error ? e.message : '未知错误');
+    const msg = e instanceof Error ? e.message : t('common.unknownError');
+    pageSession.contentProduction.previewText = t('production.genFailed', { msg });
   } finally {
     generating.value = false;
   }
 }
 
 const statCards = computed(() => [
-  { label: '备选库待生产', value: demoIdeas.length, sub: '来自 Idea 策略库' },
-  { label: '当前预选渠道', value: selectedPlatform.value, sub: 'DeepSeek 脚本' },
-  { label: '脚本状态', value: '就绪', sub: '已关联创意' },
+  { label: t('opportunity.ideaTitle'), value: demoIdeas.length, sub: t('production.idea') },
+  { label: t('production.platform'), value: selectedPlatform.value, sub: t('production.preview') },
+  { label: t('production.generate'), value: '✓', sub: t('production.previewEmpty').slice(0, 20) },
 ]);
 </script>
 
 <template>
   <div class="page">
-    <PageHeader
-      title="内容生产 · 排期与剪辑规划"
-      subtitle="三栏创作工作流 · DeepSeek 脚本生成"
-    />
-    <FlowStrip active="内容生产" />
+    <PageHeader :title="pageTitle('content-production')" />
+    <FlowStrip active="content-production" />
 
     <StatCards :items="statCards" />
 
     <div class="workspace">
       <div class="col">
-        <h3>IDEA 策略库</h3>
+        <h3>{{ t('opportunity.ideaTitle') }}</h3>
         <div
           v-for="idea in demoIdeas"
           :key="idea.id"
@@ -71,9 +81,9 @@ const statCards = computed(() => [
       </div>
 
       <div class="col">
-        <h3>内容配置</h3>
+        <h3>{{ t('production.platform') }}</h3>
         <div class="field">
-          <label>发布平台</label>
+          <label>{{ t('production.platform') }}</label>
           <div class="pills">
             <button
               v-for="p in platforms"
@@ -85,22 +95,22 @@ const statCards = computed(() => [
           </div>
         </div>
         <div class="field">
-          <label>粘贴参考文案（可选）</label>
-          <textarea v-model="referenceText" placeholder="AI 将模仿此风格生成脚本…" rows="4" />
+          <label>{{ t('production.reference') }}</label>
+          <textarea v-model="referenceText" :placeholder="t('production.referencePh')" rows="4" />
         </div>
         <button class="btn-generate" :disabled="generating" @click="generateScript">
-          ✨ {{ generating ? '生成中…' : '生成内容脚本' }}
+          ✨ {{ generating ? t('production.generating') : t('production.generate') }}
         </button>
       </div>
 
       <div class="col">
-        <h3>内容预览 <span class="sub">DeepSeek</span></h3>
-        <div v-if="generating" class="preview-empty">正在生成 {{ selectedPlatform }} 脚本…</div>
+        <h3>{{ t('production.preview') }}</h3>
+        <div v-if="generating" class="preview-empty">{{ t('production.generating') }} · {{ selectedPlatform }}</div>
         <pre v-else-if="previewText" class="preview-text">{{ previewText }}</pre>
         <div v-else class="preview-empty">
-          从左侧选择 Idea，配置平台后点击「生成内容脚本」。
+          {{ t('production.previewEmpty') }}
         </div>
-        <p class="note">内容由 DeepSeek 生成，请人工审核后发布。</p>
+        <p class="note">{{ t('opportunity.note') }}</p>
       </div>
     </div>
   </div>
